@@ -53,7 +53,7 @@ module Segway #(parameter bit fast_sim = 1'b1)
   /////////////////////////////////////
   // Instantiate balance controller //
   ///////////////////////////////////					 
-  balance_cntrl #(.fast_sim(fast_sim), .PIPELINED(1'b1))
+  balance_cntrl #(.fast_sim(fast_sim), .PIPELINED(1'b0))
     iBAL(.clk(clk),.rst_n(rst_n),.vld(vld),.ptch(ptch),
                      .ptch_rt(ptch_rt),.pwr_up(pwr_up),.rider_off(rider_off),
 					 .steer_pot(steer_pot),.en_steer(en_steer),.lft_spd(lft_spd),
