@@ -1,0 +1,235 @@
+# ECE 551 Segway synthesis. Run with dc_shell -f Synthesis/Segway.dc.
+# Outputs are isolated under build/synthesis so older lab results remain usable.
+set segway_script [info script]
+if {$segway_script eq ""} {
+    if {[file isfile [file join [pwd] Segway.dc]]} {
+        set segway_script [file join [pwd] Segway.dc]
+    } else {
+        set segway_script [file join [pwd] Synthesis Segway.dc]
+    }
+}
+set project_dir [file dirname [file dirname [file normalize $segway_script]]]
+set rtl_dir [file join $project_dir RTL]
+set out_dir [file join $project_dir build synthesis]
+set work_dir [file join $out_dir WORK]
+file mkdir $work_dir
+
+proc segway_write_status {path status details} {
+    set fp [open $path w]
+    puts $fp $status
+    foreach detail $details {
+        puts $fp $detail
+    }
+    close $fp
+}
+
+proc segway_report_text {path} {
+    set fp [open $path r]
+    set data [read $fp]
+    close $fp
+    return $data
+}
+
+# This report is limited to transition/capacitance and uses -nosplit.
+# Match the net rows, skipping PIN details and the section totals.
+proc segway_drc_nets {path} {
+    set nets {}
+    foreach line [split [segway_report_text $path] "\n"] {
+        if {[regexp {^\s+(\S+)\s+[-+0-9.eE]+\s+[-+0-9.eE]+\s+[-+0-9.eE]+\s+\(VIOLATED} $line -> net] &&
+            [lsearch -exact $nets $net] < 0} {
+            lappend nets $net
+        }
+    }
+    return $nets
+}
+
+# Return the worst printed slack, and keep the tool's MET/VIOLATED decision
+# even if a near-zero violation is rounded by report_timing.
+proc segway_timing_slack {path} {
+    set data [segway_report_text $path]
+    set lines [regexp -all -inline {slack[ \t]+\((MET|VIOLATED)\)[ \t]+([-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?)} $data]
+    if {[llength $lines] == 0} {
+        error "No timed path was reported in $path"
+    }
+    set worst ""
+    set violated 0
+    foreach {line state slack} $lines {
+        if {$worst eq "" || $slack < $worst} {
+            set worst $slack
+        }
+        if {$state eq "VIOLATED" || $slack < 0} {
+            set violated 1
+        }
+    }
+    return [list $worst $violated]
+}
+
+set status_file [file join $out_dir status.txt]
+segway_write_status $status_file INCOMPLETE {"No accepted result from this invocation yet."}
+
+set TOP Segway
+set LIB_NAME saed32rvt_tt0p85v25c
+set db [file join /srv/auto/apps/saed32_edk/2023/lib/stdcell_rvt/db_nldm "$LIB_NAME.db"]
+if {[info exists env(SAED32_DB)] && $env(SAED32_DB) ne ""} {
+    set db [file normalize $env(SAED32_DB)]
+}
+if {![file isfile $db]} {
+    error "Set SAED32_DB to the path of the course $LIB_NAME.db library"
+}
+
+set rtl_files [lsort [glob -nocomplain -directory $rtl_dir *.sv]]
+if {[llength $rtl_files] == 0} {
+    error "No RTL files under $rtl_dir"
+}
+
+set_app_var target_library [list $db]
+set_app_var link_library [concat [list * $db] [get_app_var synthetic_library]]
+define_design_lib WORK -path $work_dir
+
+if {[analyze -format sverilog $rtl_files] == 0} {
+    error "RTL analysis failed"
+}
+if {[elaborate $TOP] == 0} {
+    error "Could not elaborate $TOP"
+}
+current_design $TOP
+if {[link] == 0 || [check_design] == 0} {
+    error "Could not link or check $TOP"
+}
+if {[sizeof_collection [get_libs -quiet $LIB_NAME]] != 1} {
+    error "Could not load the expected course library $LIB_NAME"
+}
+
+# Confirm the configured library units before interpreting SDC values.
+set units_rpt [file join $out_dir units.rpt]
+redirect -file $units_rpt {report_units}
+set units [segway_report_text $units_rpt]
+if {![regexp -line {^[ \t]*Time_unit[ \t]*:[ \t]*([0-9.eE+-]+)} $units -> time_unit] ||
+    ![regexp -line {^[ \t]*Capacitive_load_unit[ \t]*:[ \t]*([0-9.eE+-]+)} $units -> cap_unit] ||
+    $time_unit != 1.0e-9 || $cap_unit != 1.0e-15} {
+    error "Expected ns and fF for the course library. See $units_rpt."
+}
+
+# Exercise 22 constraints. Delay units are ns and capacitance is fF.
+set clk_port [get_ports clk]
+if {[create_clock -name clk -period 3.0 -waveform {0 1.5} $clk_port] == 0} {
+    error "Could not apply the required clock"
+}
+set clk [get_clocks clk]
+set data_inputs [remove_from_collection [all_inputs] $clk_port]
+set outputs [all_outputs]
+if {[set_dont_touch_network $clk_port] == 0 ||
+    [set_clock_uncertainty 0.15 $clk] == 0 ||
+    [set_input_delay -clock clk 0.25 $data_inputs] == 0 ||
+    [set_output_delay -clock clk 0.35 $outputs] == 0 ||
+    [set_driving_cell -lib_cell NAND2X2_RVT -library $LIB_NAME $data_inputs] == 0 ||
+    [set_load 50 $outputs] == 0 ||
+    [set_max_transition 0.10 [current_design]] == 0 ||
+    [set_wire_load_mode top] == 0 ||
+    [set_wire_load_model -name 16000 -library $LIB_NAME] == 0} {
+    error "Could not apply one or more required project constraints"
+}
+
+# Sensor bytes are stable before vld enables integration. The free-running
+# PID pipeline also reads the gyro, so only relax paths ending at ptch_int.
+set sensor_regs [get_cells -quiet -hierarchical * -filter {
+    full_name =~ iNEMO/ptch_rt_*_reg* || full_name =~ iNEMO/AZ*_reg*
+}]
+set integrator_regs [get_cells -quiet -hierarchical * -filter {
+    full_name =~ iNEMO/iINT/ptch_int_reg*
+}]
+if {[sizeof_collection $sensor_regs] && [sizeof_collection $integrator_regs]} {
+    set_multicycle_path 2 -setup -from $sensor_regs -to $integrator_regs
+    set_multicycle_path 1 -hold  -from $sensor_regs -to $integrator_regs
+} else {
+    puts "WARNING: Inertial multicycle endpoints unmatched. Check inferred register names."
+}
+
+# Minimize area at the usual lower priority than delay/design-rule costs.
+if {[compile -map_effort high] == 0} {
+    error "Initial compile failed"
+}
+ungroup -all -flatten
+set_max_area 0
+if {[compile -map_effort high -area_effort high] == 0} {
+    error "Flattened compile failed"
+}
+# The zero area target is an optimization objective, not a pass/fail limit.
+remove_attribute [current_design] max_area
+
+# Refine setup timing on the mapped design before the dedicated DRC and hold passes.
+if {[compile -incremental_mapping -map_effort high] == 0} {
+    error "Incremental timing optimization failed"
+}
+
+if {[compile -only_design_rule] == 0} {
+    error "Design-rule optimization failed"
+}
+
+# Balance the still-violating nets in the flat, mapped design. In particular,
+# the reset synchronizer's Q/QN outputs can drive a large bank of reset pins.
+change_names -rules verilog -hierarchy
+set drc_before_hold [file join $out_dir drc_before_hold.rpt]
+redirect -file $drc_before_hold {
+    report_constraint -all_violators -max_transition -max_capacitance -nosplit -significant_digits 4
+}
+foreach net_name [segway_drc_nets $drc_before_hold] {
+    set net [get_nets -quiet $net_name]
+    if {[sizeof_collection $net] != 1} {
+        continue
+    }
+    puts "Balancing buffer tree for $net_name"
+    if {[catch {balance_buffer -net $net} result] || $result eq "0"} {
+        puts "WARNING: Could not balance $net_name. See the final constraint report."
+    }
+}
+
+set_fix_hold $clk
+if {[compile -only_hold_time] == 0} {
+    error "Hold optimization failed"
+}
+change_names -rules verilog -hierarchy
+if {[check_design] == 0} {
+    error "Final design check failed"
+}
+
+set max_rpt [file join $out_dir timing_max.rpt]
+set min_rpt [file join $out_dir timing_min.rpt]
+set violations_rpt [file join $out_dir constraint_violations.rpt]
+set check_rpt [file join $out_dir check_timing.rpt]
+redirect -file $max_rpt {report_timing -delay_type max -max_paths 20 -significant_digits 4}
+redirect -file $min_rpt {report_timing -delay_type min -max_paths 20 -significant_digits 4}
+redirect -file $violations_rpt {report_constraint -all_violators}
+redirect -file $check_rpt {check_timing}
+redirect -file [file join $out_dir design_check.rpt] {check_design}
+redirect -file [file join $out_dir area.rpt] {report_area -hierarchy}
+redirect -file [file join $out_dir qor.rpt] {report_qor}
+
+# Even a candidate with violations is useful for debugging at gate level.
+set netlist [file join $out_dir Segway.vg]
+if {[write -format verilog -hierarchy -output $netlist] == 0 || ![file size $netlist]} {
+    error "Could not write $netlist"
+}
+
+lassign [segway_timing_slack $max_rpt] setup_slack setup_bad
+lassign [segway_timing_slack $min_rpt] hold_slack hold_bad
+set details [list "Worst setup slack: $setup_slack ns" "Worst hold slack: $hold_slack ns"]
+set violations [segway_report_text $violations_rpt]
+set check [segway_report_text $check_rpt]
+set flat [expr {[regexp -all -line {^\s*module[ \t]+} [segway_report_text $netlist]] == 1}]
+if {!$flat} {
+    lappend details "Expected one flat Segway module in the netlist."
+}
+if {[regexp {\mVIOLATED\M} $violations]} {
+    lappend details "Constraint violations remain. See $violations_rpt."
+}
+if {[regexp -line {^[ \t]*(Warning|Error):} $check]} {
+    lappend details "Timing coverage check requires review. See $check_rpt."
+}
+
+if {$setup_bad || $hold_bad || [llength $details] > 2} {
+    segway_write_status $status_file FAIL $details
+    error "Candidate exported to $netlist. Acceptance checks failed; see $status_file."
+}
+segway_write_status $status_file PASS $details
+puts "Synthesis checks passed. Reports and $netlist are in $out_dir."
