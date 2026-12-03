@@ -1,7 +1,5 @@
 
-module SegwayMath #(
-    parameter bit PIPELINED = 1'b0
-) (
+module SegwayMath(
     input logic signed [11:0] PID_cntrl,
     input logic [7:0]  ss_tmr,
     input logic [11:0] steer_pot,
@@ -10,9 +8,7 @@ module SegwayMath #(
 
     output logic signed [11:0] lft_spd,
     output logic signed [11:0] rght_spd,
-    output logic too_fast,
-    input logic clk,
-    input logic rst_n
+    output logic too_fast
 );
 
     // Soft Start
@@ -21,16 +17,7 @@ module SegwayMath #(
 
     assign PID_mult = PID_cntrl * $signed({1'b0, ss_tmr});
 
-    if (PIPELINED) begin : gen_soft_start_pipe
-        always_ff @(posedge clk or negedge rst_n) begin
-            if (!rst_n)
-                PID_ss <= '0;
-            else
-                PID_ss <= PID_mult[19:8];
-        end
-    end else begin : gen_combinational_soft_start
-        assign PID_ss = PID_mult[19:8];
-    end
+    assign PID_ss = PID_mult >>> 8;
 
     // Steering input
     logic [11:0] steer_pot_sat;
@@ -42,8 +29,6 @@ module SegwayMath #(
 
     logic signed [12:0] lft_torque;
     logic signed [12:0] rght_torque;
-    logic signed [12:0] steering_lft;
-    logic signed [12:0] steering_rght;
 
 
     // Limit steering potentiometer
@@ -69,31 +54,15 @@ module SegwayMath #(
 
 
     // Form left/right torque
-    assign steering_lft = en_steer ?
+    assign lft_torque = en_steer ?
                         PID_ss_ext + steer_ctrl :
                         PID_ss_ext;
 
-    assign steering_rght = en_steer ?
+    assign rght_torque = en_steer ?
                          PID_ss_ext - steer_ctrl :
                          PID_ss_ext;
 
-    // Separate the steering add/subtract from deadzone shaping and saturation.
-    if (PIPELINED) begin : gen_steering_pipe
-        always_ff @(posedge clk or negedge rst_n) begin
-            if (!rst_n) begin
-                lft_torque  <= '0;
-                rght_torque <= '0;
-            end else begin
-                lft_torque  <= steering_lft;
-                rght_torque <= steering_rght;
-            end
-        end
-    end else begin : gen_combinational_steering
-        assign lft_torque  = steering_lft;
-        assign rght_torque = steering_rght;
-    end
-
-    // Deadzone shaping. Keep power-off gating after the pipeline.
+    //Deadzone Shaping
     localparam logic signed [12:0] MIN_DUTY        = 13'h0A8;
     localparam logic signed [12:0] LOW_TORQUE_BAND = 13'd42;
     localparam logic signed [3:0]  GAIN_MULT       = 4'd4;
