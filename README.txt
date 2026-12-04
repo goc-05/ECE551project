@@ -1,35 +1,82 @@
-ECE551 Segway final project
+ECE 551 Segway final project
+============================
 
-Run these commands from the project root on CAE Linux.
+Run the demo in one ordinary CAE Linux shell. The commands invoke the
+course tools directly and use the project root as their working directory.
 
-RTL simulation
+1. Set up the CAE environment
+-----------------------------
 
-  mkdir -p build
+  cd /userspace/ychen2546/ECE551/finalProject
+  pwd
   module load mentor/suite
-  SEGWAY_SIM_MODE=rtl mentor-run vsim -c -onfinish stop -l build/rtl.log \
-    -do 'onerror {quit -code 1}; do Simulation/compile.do; run -all; quit -code 0'
-
-Synthesis and reports
-
   module load synopsys/suite
   module load saed32_edk
-  (cd Synthesis && synopsys-run dc_shell -f Segway.dc </dev/null)
-  grep -m 1 'slack (' build/synthesis/timing_max.rpt
-  grep -m 1 'slack (' build/synthesis/timing_min.rpt
-  grep '^Total area:' build/synthesis/area.rpt
-  cat build/synthesis/constraint_violations.rpt
+  mkdir -p build
+  test -f modelsim.ini || mentor-run vmap -c
 
-Post-synthesis simulation
+2. Review the design and run the RTL testbench
+----------------------------------------------
 
-  SEGWAY_SIM_MODE=gate \
-  SAED32_VERILOG=/srv/auto/apps/saed32_edk/2023/lib/stdcell_rvt/verilog/saed32nm.v \
-  SEGWAY_NETLIST=build/synthesis/Segway.vg \
-  mentor-run vsim -c -onfinish stop -l build/gate.log \
-    -do 'onerror {quit -code 1}; do Simulation/compile.do; run -all; quit -code 0'
+Have the project report ready. Use RTL/Segway.sv to explain how inertial
+measurements reach the balance controller and how the motor driver turns
+its commands into PWM. In TB/Segway_tb.sv, show the tilt-and-release test
+and how it checks that the platform settles. The suite also checks sensor
+startup, UART commands, steering, warnings, and overcurrent protection.
 
-Look for PASS gate smoke and PASS Segway_tb in build/gate.log.
+  test -d build/segway_rtl || mentor-run vlib build/segway_rtl
+  mentor-run vmap segway_rtl build/segway_rtl
+  mentor-run vlog -work segway_rtl -sv -timescale 1ns/1ps RTL/*.sv TB/*.sv &&
+    mentor-run vsim -c -voptargs=+acc -onfinish stop -l build/rtl.log \
+      segway_rtl.Segway_tb -do 'onerror {quit -code 1}; run -all; quit -code 0' &&
+    grep -F 'PASS Segway_tb' build/rtl.log
 
-The RTL and testbench are from Exercise/Project. Auth_blk and UART_rx
-are in separate RTL files to match the structured project layout.
-The synthesis script applies a 3.0 ns clock and a 50 fF output load.
-Use the top-level fast_sim parameter of 0 for the separate DE0-Nano build.
+Show the individual checks and PASS Segway_tb in build/rtl.log.
+
+3. Review the synthesis script, synthesize, and show the reports
+----------------------------------------------------------------
+
+Open Synthesis/Segway.dc and show the 3.0 ns clock, I/O constraints, 50 fF
+output load, and flattening before area reporting. The parenthesized
+command runs synthesis in Synthesis/ and leaves your shell at the root.
+
+  touch build/synthesis.started
+  (cd Synthesis && synopsys-run dc_shell -f Segway.dc </dev/null) > build/dc.log 2>&1
+  test build/synthesis/Segway.vg -nt build/synthesis.started &&
+    ls -l build/synthesis/Segway.vg &&
+    grep -m 1 'slack (' build/synthesis/timing_max.rpt &&
+    grep -m 1 'slack (' build/synthesis/timing_min.rpt &&
+    grep '^Total area:' build/synthesis/area.rpt &&
+    cat build/synthesis/constraint_violations.rpt
+
+Show the fresh netlist, the worst setup and hold lines (both MET), Total
+area, and the report with zero constraint violations. If the netlist was
+not refreshed, inspect build/dc.log before proceeding.
+
+4. Run the post-synthesis gate test
+-----------------------------------
+
+Compile the SAED32 model, the fresh Segway.vg, and the testbench into the
+same mapped library. GATE_LEVEL selects the gate smoke test.
+
+  test -d build/segway_gate || mentor-run vlib build/segway_gate
+  mentor-run vmap segway_gate build/segway_gate
+  cell_dir=/srv/auto/apps/saed32_edk/2023/lib/stdcell_rvt/verilog
+  mentor-run vlog -work segway_gate "+incdir+$cell_dir" "$cell_dir/saed32nm.v" &&
+    mentor-run vlog -work segway_gate -sv -timescale 1ns/1ps +define+GATE_LEVEL \
+      build/synthesis/Segway.vg RTL/rst_synch.sv TB/*.sv &&
+    mentor-run vsim -c -voptargs=+acc -onfinish stop -l build/gate.log \
+      segway_gate.Segway_tb -do 'onerror {quit -code 1}; run -all; quit -code 0' &&
+    grep -F 'PASS gate smoke' build/gate.log &&
+    grep -F 'PASS Segway_tb' build/gate.log
+
+Show both PASS lines. The test sends G, then applies rider lean and checks
+that both motors respond. The -do arguments above contain inline Tcl
+commands for Questa.
+
+5. TA reference tests and FPGA
+-------------------------------
+
+The TA runs the course reference tests separately. After those pass, use
+fast_sim=0 for the DE0-Nano build. The RTL and gate simulations above use
+fast_sim=1.
