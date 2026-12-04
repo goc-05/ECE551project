@@ -24,15 +24,19 @@ if {![file exists modelsim.ini]} {
 }
 vmap $library $library_dir
 
-set test_sources [lsort [glob TB/*.sv]]
 if {$gate_level} {
     set cells [file normalize $env(SAED32_VERILOG)]
     set netlist [file normalize $env(SEGWAY_NETLIST)]
     vlog -work $library "+incdir+[file dirname $cells]" $cells
-    vlog -work $library -sv -timescale 1ns/1ps +define+GATE_LEVEL \
-        $netlist RTL/rst_synch.sv {*}$test_sources
+    vlog -work $library -sv -timescale 1ns/1ps \
+        $netlist RTL/rst_synch.sv \
+        TB/ADC128S_FC.sv TB/SPI_ADC128S.sv TB/SegwayModel.sv TB/UART_tx.sv \
+        TB/gate/Segway_gate_tb.sv
+    set top Segway_gate_tb
 } else {
     set rtl_sources [lsort [glob RTL/*.sv]]
+    set test_sources [lsort [glob TB/*.sv]]
     vlog -work $library -sv -timescale 1ns/1ps {*}$rtl_sources {*}$test_sources
+    set top Segway_tb
 }
-vsim -voptargs=+acc ${library}.Segway_tb
+vsim -voptargs=+acc ${library}.$top

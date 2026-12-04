@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 
 module Segway_tb();
-			
+
 //// Interconnects to DUT/support defined as type wire /////
 wire SS_n,SCLK,MOSI,MISO,INT;				// to inertial sensor
 wire A2D_SS_n,A2D_SCLK,A2D_MOSI,A2D_MISO;	// to A2D converter
@@ -21,30 +21,18 @@ reg OVR_I_lft, OVR_I_rght;
 
 ////////////////////////////////////////////////////////////////
 // Instantiate Physical Model of Segway with Inertial sensor //
-//////////////////////////////////////////////////////////////	
+//////////////////////////////////////////////////////////////
 SegwayModel iPHYS(.clk(clk),.RST_n(RST_n),.SS_n(SS_n),.SCLK(SCLK),
                   .MISO(MISO),.MOSI(MOSI),.INT(INT),.PWM1_lft(PWM1_lft),
 				  .PWM2_lft(PWM2_lft),.PWM1_rght(PWM1_rght),
-				  .PWM2_rght(PWM2_rght),.rider_lean(rider_lean));				  
+				  .PWM2_rght(PWM2_rght),.rider_lean(rider_lean));
 
 /////////////////////////////////////////////////////////
 // Instantiate Model of A2D for load cell and battery //
 ///////////////////////////////////////////////////////
 ADC128S_FC iA2D(.clk(clk),.rst_n(RST_n),.SS_n(A2D_SS_n),.SCLK(A2D_SCLK),
              .MISO(A2D_MISO),.MOSI(A2D_MOSI),.ld_cell_lft(ld_cell_lft),.ld_cell_rght(ld_cell_rght),
-			 .steerPot(steerPot),.batt(batt));			
-	 
-////// Instantiate DUT ////////
-`ifdef GATE_LEVEL
-Segway iDUT(.clk(clk),.RST_n(RST_n),.INERT_SS_n(SS_n),.INERT_MOSI(MOSI),
-`else
-Segway #(.fast_sim(1'b1)) iDUT(.clk(clk),.RST_n(RST_n),.INERT_SS_n(SS_n),.INERT_MOSI(MOSI),
-`endif
-            .INERT_SCLK(SCLK),.INERT_MISO(MISO),.INERT_INT(INT),.A2D_SS_n(A2D_SS_n),
-			.A2D_MOSI(A2D_MOSI),.A2D_SCLK(A2D_SCLK),.A2D_MISO(A2D_MISO),
-			.PWM1_lft(PWM1_lft),.PWM2_lft(PWM2_lft),.PWM1_rght(PWM1_rght),
-			.PWM2_rght(PWM2_rght),.OVR_I_lft(OVR_I_lft),.OVR_I_rght(OVR_I_rght),
-			.piezo_n(piezo_n),.piezo(piezo),.RX(RX_TX));
+			 .steerPot(steerPot),.batt(batt));
 
 //// Instantiate UART_tx (mimics command from BLE module) //////
 UART_tx iTX(.clk(clk),.rst_n(rst_n),.TX(RX_TX),.trmt(send_cmd),.tx_data(cmd),.tx_done(cmd_sent));
@@ -129,33 +117,23 @@ function automatic int magnitude(input int value);
     return (value < 0) ? -value : value;
 endfunction
 
-`ifdef GATE_LEVEL
-task automatic test_gate;
-    int l1, l2, r1, r2, idle_l1, idle_r1;
-    bit drive_changed;
-    ld_cell_lft = RIDER_LOAD;
-    ld_cell_rght = RIDER_LOAD;
-    cycles(150000);
-    measure_pwm(l1, l2, r1, r2);
-    if (l1 < 900 || l2 < 900 || r1 < 900 || r2 < 900)
-        $fatal(1, "Missing neutral PWM before G: %0d %0d %0d %0d", l1,l2,r1,r2);
-    idle_l1 = l1;
-    idle_r1 = r1;
-    send_command(GO);
-    cycles(350000);
-    rider_lean = 16'sh0FFF;
-    drive_changed = 0;
-    for (int frame = 0; frame < 64 && !drive_changed; frame++) begin
-        measure_pwm(l1, l2, r1, r2);
-        drive_changed = (magnitude(l1 - idle_l1) > 24 &&
-                         magnitude(r1 - idle_r1) > 24 &&
-                         ((l1 > idle_l1) == (r1 > idle_r1)));
-    end
-    if (!drive_changed)
-        $fatal(1, "Gate PWM stayed at neutral after G and the lean step");
-    $display("PASS gate smoke: G accepted, both motors respond to rider lean");
-endtask
-`else
+initial begin
+    #160_000_000;
+    $fatal(1, "Segway testbench watchdog expired");
+end
+
+Segway #(.fast_sim(1'b1)) iDUT (
+    .clk(clk), .RST_n(RST_n),
+    .INERT_SS_n(SS_n), .INERT_MOSI(MOSI), .INERT_SCLK(SCLK),
+    .INERT_MISO(MISO), .INERT_INT(INT),
+    .A2D_SS_n(A2D_SS_n), .A2D_MOSI(A2D_MOSI),
+    .A2D_SCLK(A2D_SCLK), .A2D_MISO(A2D_MISO),
+    .PWM1_lft(PWM1_lft), .PWM2_lft(PWM2_lft),
+    .PWM1_rght(PWM1_rght), .PWM2_rght(PWM2_rght),
+    .OVR_I_lft(OVR_I_lft), .OVR_I_rght(OVR_I_rght),
+    .piezo_n(piezo_n), .piezo(piezo), .RX(RX_TX)
+);
+
 task automatic test_step(input logic signed [15:0] lean);
     int angle, peak, tail, directed_peak;
     rider_lean = lean;
@@ -349,22 +327,12 @@ task automatic test_system;
 
     test_overcurrent();
 endtask
-`endif
 
 initial begin
     init_system();
-`ifdef GATE_LEVEL
-    test_gate();
-`else
     test_system();
-`endif
     $display("PASS Segway_tb");
     $finish;
 end
 
-initial begin
-    #160_000_000;
-    $fatal(1, "Segway testbench watchdog expired");
-end
-
-endmodule	
+endmodule

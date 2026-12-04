@@ -56,19 +56,21 @@ not refreshed, inspect build/dc.log before proceeding.
 4. Run the post-synthesis gate test
 -----------------------------------
 
-Compile the SAED32 model, the fresh Segway.vg, and the testbench into the
-same mapped library. GATE_LEVEL selects the gate smoke test.
+Compile the SAED32 model, the fresh Segway.vg, and the gate testbench into
+the same mapped library. TB/gate/Segway_gate_tb.sv is the top for this run.
 
   test -d build/segway_gate || mentor-run vlib build/segway_gate
   mentor-run vmap segway_gate build/segway_gate
   cell_dir=/srv/auto/apps/saed32_edk/2023/lib/stdcell_rvt/verilog
   mentor-run vlog -work segway_gate "+incdir+$cell_dir" "$cell_dir/saed32nm.v" &&
-    mentor-run vlog -work segway_gate -sv -timescale 1ns/1ps +define+GATE_LEVEL \
-      build/synthesis/Segway.vg RTL/rst_synch.sv TB/*.sv &&
+    mentor-run vlog -work segway_gate -sv -timescale 1ns/1ps \
+      build/synthesis/Segway.vg RTL/rst_synch.sv \
+      TB/ADC128S_FC.sv TB/SPI_ADC128S.sv TB/SegwayModel.sv TB/UART_tx.sv \
+      TB/gate/Segway_gate_tb.sv &&
     mentor-run vsim -c -voptargs=+acc -onfinish stop -l build/gate.log \
-      segway_gate.Segway_tb -do 'onerror {quit -code 1}; run -all; quit -code 0' &&
+      segway_gate.Segway_gate_tb -do 'onerror {quit -code 1}; run -all; quit -code 0' &&
     grep -F 'PASS gate smoke' build/gate.log &&
-    grep -F 'PASS Segway_tb' build/gate.log
+    grep -F 'PASS Segway_gate_tb' build/gate.log
 
 Show both PASS lines. The test sends G, then applies rider lean and checks
 that both motors respond. The -do arguments above contain inline Tcl
