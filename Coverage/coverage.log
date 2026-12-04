@@ -1,55 +1,19 @@
-# do Simulation/coverage.do
-# segway_cov
-# build/segway_cov
-# QuestaSim-64 vmap 2025.1_2 Lib Mapping Utility 2025.04 Apr  7 2025
-# vmap segway_cov build/segway_cov 
-# Modifying modelsim.ini
-# RTL/A2D_intf.sv RTL/Auth_blk.sv RTL/PID.sv RTL/PWM11.sv RTL/SPI_main.sv RTL/Segway.sv RTL/SegwayMath.sv RTL/UART_rx.sv RTL/balance_cntrl.sv RTL/inert_intf.sv RTL/inertial_integrator.sv RTL/mtr_drv.sv RTL/piezo_drv.sv RTL/rst_synch.sv RTL/steer_en.sv RTL/steer_en_SM.sv
-# TB/ADC128S_FC.sv TB/SPI_ADC128S.sv TB/SegwayModel.sv TB/Segway_tb.sv TB/UART_tx.sv
-# QuestaSim-64 vlog 2025.1_2 Compiler 2025.04 Apr  7 2025
-# Start time: 17:55:20 on Dec 03,2026
-# vlog -work segway_cov -sv -timescale 1ns/1ps "+cover=bcesft" RTL/A2D_intf.sv RTL/Auth_blk.sv RTL/PID.sv RTL/PWM11.sv RTL/SPI_main.sv RTL/Segway.sv RTL/SegwayMath.sv RTL/UART_rx.sv RTL/balance_cntrl.sv RTL/inert_intf.sv RTL/inertial_integrator.sv RTL/mtr_drv.sv RTL/piezo_drv.sv RTL/rst_synch.sv RTL/steer_en.sv RTL/steer_en_SM.sv 
-# -- Compiling module A2D_intf
-# -- Compiling module Auth_blk
-# -- Compiling module auth_SM
-# -- Compiling module PID
-# -- Compiling module PWM11
-# -- Compiling module SPI_main
-# -- Compiling module Segway
-# -- Compiling module SegwayMath
-# -- Compiling module UART_rx
-# -- Compiling module balance_cntrl
-# -- Compiling module inert_intf
-# -- Compiling module inertial_integrator
-# -- Compiling module mtr_drv
-# -- Compiling module piezo_drv
-# -- Compiling module rst_synch
-# -- Compiling module steer_en
-# -- Compiling module steer_en_SM
-# 
-# Top level modules:
-# 	Segway
-# End time: 17:55:21 on Dec 03,2026, Elapsed time: 0:00:01
-# Errors: 0, Warnings: 0
-# QuestaSim-64 vlog 2025.1_2 Compiler 2025.04 Apr  7 2025
-# Start time: 17:55:21 on Dec 03,2026
-# vlog -work segway_cov -sv -timescale 1ns/1ps TB/ADC128S_FC.sv TB/SPI_ADC128S.sv TB/SegwayModel.sv TB/Segway_tb.sv TB/UART_tx.sv 
-# -- Compiling module ADC128S_FC
-# -- Compiling module SPI_ADC128S
-# -- Compiling module SegwayModel
-# ** Warning: TB/SegwayModel.sv(143): (vlog-2600) [RDGN] - Redundant digits in numeric literal.
-# ** Warning: TB/SegwayModel.sv(256): (vlog-2600) [RDGN] - Redundant digits in numeric literal.
-# ** Warning: TB/SegwayModel.sv(258): (vlog-2600) [RDGN] - Redundant digits in numeric literal.
-# -- Compiling module Segway_tb
-# -- Compiling module UART_tx
-# 
-# Top level modules:
-# 	Segway_tb
-# End time: 17:55:21 on Dec 03,2026, Elapsed time: 0:00:00
-# Errors: 0, Warnings: 3
-# vsim -coverage -voptargs="+acc" segway_cov.Segway_tb 
-# Start time: 17:55:21 on Dec 03,2026
-# ** Note: (vsim-8009) Loading existing optimized design _opt
+# vsim -modelsimini build/coverage-new.vRcQzf/modelsim.ini -c -coverage -voptargs="+acc" -onfinish stop -l suite.log segway_cov.Segway_tb -do "run_coverage.do"
+# Start time: 15:32:19 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# ** Warning: (vopt-10587) Some optimizations are turned off because the +acc switch is in effect. This will cause your simulation to run slowly. Please use -access/-debug to maintain needed visibility. The +acc switch would be deprecated in a future release.
+# ** Note: (vopt-143) Recognized 1 FSM in module "auth_SM(fast)".
+# ** Note: (vopt-143) Recognized 1 FSM in module "SegwayModel(fast)".
+# ** Note: (vopt-143) Recognized 1 FSM in module "piezo_drv(fast)".
+# ** Note: (vopt-143) Recognized 1 FSM in module "inert_intf(fast)".
+# ** Note: (vopt-143) Recognized 1 FSM in module "SPI_main(fast)".
+# ** Note: (vopt-143) Recognized 1 FSM in module "UART_rx(fast)".
+# ** Note: (vopt-143) Recognized 1 FSM in module "SPI_ADC128S(fast)".
+# ** Note: (vopt-143) Recognized 1 FSM in module "A2D_intf(fast)".
+# ** Note: (vopt-143) Recognized 1 FSM in module "steer_en_SM(fast)".
+# ** Warning: RTL/Segway.sv(74): (vopt-2685) [TFMPC] - Too few port connections for 'iDRV'.  Expected 11, found 10.
+# ** Warning: RTL/Segway.sv(74): (vopt-2718) [TFMPC] - Missing connection for port 'OVR_I_shtdwn'.
+# ** Note: (vsim-12126) Error and warning message counts have been restored: Errors=0, Warnings=3.
 # //  Questa Sim-64
 # //  Version 2025.1_2 linux_x86_64 Apr  7 2025
 # //
@@ -69,6 +33,8 @@
 # Loading work.SegwayModel(fast)
 # Loading work.ADC128S_FC(fast)
 # Loading work.SPI_ADC128S(fast)
+# Loading work.UART_tx(fast)
+# Loading work.rst_synch(fast)
 # Loading work.Segway(fast)
 # Loading work.Auth_blk(fast)
 # Loading work.UART_rx(fast)
@@ -86,8 +52,7 @@
 # Loading work.PWM11(fast__1)
 # Loading work.A2D_intf(fast)
 # Loading work.piezo_drv(fast)
-# Loading work.rst_synch(fast)
-# Loading work.UART_tx(fast)
+# do run_coverage.do
 # PASS reset, sensors, neutral PWM and invalid command
 # PASS low battery warning and recovery
 # PASS balanced rider and UART start
@@ -100,9 +65,9 @@
 # PASS UART stop defers until dismount
 # PASS left/right overcurrent, blanking, latched shutdown and reset
 # PASS Segway_tb
-# ** Note: $finish    : TB/Segway_tb.sv(362)
+# ** Note: $finish    : TB/Segway_tb.sv(335)
 #    Time: 103230060 ns  Iteration: 1  Instance: /Segway_tb
-# Break in Module Segway_tb at TB/Segway_tb.sv line 362
-# Stopped at TB/Segway_tb.sv line 362
-# End time: 17:55:26 on Dec 03,2026, Elapsed time: 0:00:05
-# Errors: 0, Warnings: 0
+# Break in Module Segway_tb at TB/Segway_tb.sv line 335
+# Stopped at TB/Segway_tb.sv line 335
+# End time: 15:32:26 on Dec 04,2026, Elapsed time: 0:00:07
+# Errors: 0, Warnings: 3

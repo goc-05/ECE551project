@@ -91,11 +91,11 @@ Coverage Report Summary Data by instance
 =================================================================================
     Enabled Coverage              Bins      Hits    Misses  Coverage
     ----------------              ----      ----    ------  --------
-    Branches                        32        28         4    87.50%
+    Branches                        36        32         4    88.88%
     Conditions                      12         5         7    41.66%
     Expressions                      2         1         1    50.00%
-    Statements                      20        20         0   100.00%
-    Toggles                        574       534        40    93.03%
+    Statements                      27        27         0   100.00%
+    Toggles                        630       590        40    93.65%
 
 =================================================================================
 === Instance: /iDUT/iBAL
@@ -103,7 +103,9 @@ Coverage Report Summary Data by instance
 =================================================================================
     Enabled Coverage              Bins      Hits    Misses  Coverage
     ----------------              ----      ----    ------  --------
-    Toggles                        190       190         0   100.00%
+    Branches                         2         2         0   100.00%
+    Statements                       5         5         0   100.00%
+    Toggles                        230       230         0   100.00%
 
 =================================================================================
 === Instance: /iDUT/iSTR/iSM
@@ -223,8 +225,7 @@ Coverage Report Summary Data by instance
     ----------------              ----      ----    ------  --------
     Expressions                      1         1         0   100.00%
     Statements                       1         1         0   100.00%
-    Toggles                        268       222        46    82.83%
+    Toggles                        262       222        40    84.73%
 
 
-Total Coverage By Instance (filtered view): 84.19%
-
+Total Coverage By Instance (filtered view): 84.31%
