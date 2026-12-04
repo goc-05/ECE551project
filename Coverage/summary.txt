@@ -1,0 +1,230 @@
+Coverage Report Summary Data by instance
+
+=================================================================================
+=== Instance: /iDUT/iAuth/iUART_rx
+=== Design Unit: work.UART_rx
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        32        32         0   100.00%
+    Conditions                       2         2         0   100.00%
+    Expressions                      3         3         0   100.00%
+    FSM States                       3         3         0   100.00%
+    FSM Transitions                  4         3         1    75.00%
+    Statements                      43        43         0   100.00%
+    Toggles                        102       102         0   100.00%
+
+=================================================================================
+=== Instance: /iDUT/iAuth/iAUTH_SM
+=== Design Unit: work.auth_SM
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        15        13         2    86.66%
+    Conditions                       6         3         3    50.00%
+    Expressions                      1         1         0   100.00%
+    FSM States                       3         3         0   100.00%
+    FSM Transitions                  5         3         2    60.00%
+    Statements                      12        10         2    83.33%
+    Toggles                         34        34         0   100.00%
+
+=================================================================================
+=== Instance: /iDUT/iAuth
+=== Design Unit: work.Auth_blk
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Toggles                         30        30         0   100.00%
+
+=================================================================================
+=== Instance: /iDUT/iNEMO/iSPI
+=== Design Unit: work.SPI_main
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        35        35         0   100.00%
+    Conditions                       3         3         0   100.00%
+    Expressions                      2         2         0   100.00%
+    FSM States                       4         4         0   100.00%
+    FSM Transitions                  6         4         2    66.66%
+    Statements                      45        45         0   100.00%
+    Toggles                        152       144         8    94.73%
+
+=================================================================================
+=== Instance: /iDUT/iNEMO/iINT
+=== Design Unit: work.inertial_integrator
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                         5         5         0   100.00%
+    Conditions                       1         1         0   100.00%
+    Statements                      12        12         0   100.00%
+    Toggles                        412       390        22    94.66%
+
+=================================================================================
+=== Instance: /iDUT/iNEMO
+=== Design Unit: work.inert_intf
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        43        43         0   100.00%
+    FSM States                       9         9         0   100.00%
+    FSM Transitions                 17        10         7    58.82%
+    Statements                      73        73         0   100.00%
+    Toggles                        340       332         8    97.64%
+
+=================================================================================
+=== Instance: /iDUT/iBAL/iPID
+=== Design Unit: work.PID
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        20        14         6    70.00%
+    Conditions                      14         1        13     7.14%
+    Expressions                      3         0         3     0.00%
+    Statements                      21        21         0   100.00%
+    Toggles                        566       494        72    87.27%
+
+=================================================================================
+=== Instance: /iDUT/iBAL/iSegwayMath
+=== Design Unit: work.SegwayMath
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        32        28         4    87.50%
+    Conditions                      12         5         7    41.66%
+    Expressions                      2         1         1    50.00%
+    Statements                      20        20         0   100.00%
+    Toggles                        574       534        40    93.03%
+
+=================================================================================
+=== Instance: /iDUT/iBAL
+=== Design Unit: work.balance_cntrl
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Toggles                        190       190         0   100.00%
+
+=================================================================================
+=== Instance: /iDUT/iSTR/iSM
+=== Design Unit: work.steer_en_SM
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        27        25         2    92.59%
+    FSM States                       3         3         0   100.00%
+    FSM Transitions                  5         4         1    80.00%
+    Statements                      32        30         2    93.75%
+    Toggles                         26        26         0   100.00%
+
+=================================================================================
+=== Instance: /iDUT/iSTR
+=== Design Unit: work.steer_en
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                         6         6         0   100.00%
+    Conditions                       1         1         0   100.00%
+    Expressions                      4         4         0   100.00%
+    Statements                      14        14         0   100.00%
+    Toggles                        256       102       154    39.84%
+
+=================================================================================
+=== Instance: /iDUT/iDRV/iPWM_lft
+=== Design Unit: work.PWM11
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        10        10         0   100.00%
+    Conditions                       3         3         0   100.00%
+    Expressions                      4         4         0   100.00%
+    Statements                      14        14         0   100.00%
+    Toggles                         80        78         2    97.50%
+
+=================================================================================
+=== Instance: /iDUT/iDRV/iPWM_rght
+=== Design Unit: work.PWM11
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        10        10         0   100.00%
+    Conditions                       3         3         0   100.00%
+    Expressions                      4         4         0   100.00%
+    Statements                      14        14         0   100.00%
+    Toggles                         80        78         2    97.50%
+
+=================================================================================
+=== Instance: /iDUT/iDRV
+=== Design Unit: work.mtr_drv
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        26        26         0   100.00%
+    Conditions                       6         5         1    83.33%
+    Expressions                     22        21         1    95.45%
+    Statements                      30        30         0   100.00%
+    Toggles                        200       156        44    78.00%
+
+=================================================================================
+=== Instance: /iDUT/iA2D/iSPI_main
+=== Design Unit: work.SPI_main
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        35        35         0   100.00%
+    Conditions                       3         3         0   100.00%
+    Expressions                      2         2         0   100.00%
+    FSM States                       4         4         0   100.00%
+    FSM Transitions                  6         4         2    66.66%
+    Statements                      45        45         0   100.00%
+    Toggles                        152       126        26    82.89%
+
+=================================================================================
+=== Instance: /iDUT/iA2D
+=== Design Unit: work.A2D_intf
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        28        27         1    96.42%
+    FSM States                       6         6         0   100.00%
+    FSM Transitions                 10         6         4    60.00%
+    Statements                      37        37         0   100.00%
+    Toggles                        202       136        66    67.32%
+
+=================================================================================
+=== Instance: /iDUT/iBUZZ
+=== Design Unit: work.piezo_drv
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                        68        53        15    77.94%
+    Conditions                      20        15         5    75.00%
+    Expressions                     12        12         0   100.00%
+    FSM States                       3         3         0   100.00%
+    FSM Transitions                  5         4         1    80.00%
+    Statements                     108        86        22    79.62%
+    Toggles                        273       177        96    64.83%
+
+=================================================================================
+=== Instance: /iDUT/iRST
+=== Design Unit: work.rst_synch
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Branches                         2         2         0   100.00%
+    Statements                       5         5         0   100.00%
+    Toggles                          8         8         0   100.00%
+
+=================================================================================
+=== Instance: /iDUT
+=== Design Unit: work.Segway
+=================================================================================
+    Enabled Coverage              Bins      Hits    Misses  Coverage
+    ----------------              ----      ----    ------  --------
+    Expressions                      1         1         0   100.00%
+    Statements                       1         1         0   100.00%
+    Toggles                        268       222        46    82.83%
+
+
+Total Coverage By Instance (filtered view): 84.19%
+
